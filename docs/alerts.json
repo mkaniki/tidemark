@@ -1,1 +1,20 @@
-[]
+[
+ {
+  "t": 1796316620186,
+  "bar": 1796310000000,
+  "title": "STOP HIT · BTCUSDT 1H SHORT",
+  "body": "All-in-one v2 · 1H legs: stopped out at 53,832.07 (loss -4.75% on the price move, entry 51,392.80). If your Bitunix stop didn't fill, close at market."
+ },
+ {
+  "t": 1796316620107,
+  "bar": 1796299200000,
+  "title": "SHORT ENTRY · BTCUSDT 1H",
+  "body": "All-in-one v2 · 1H legs: sell at market now (last close 51,433.95)\nBitunix: Open Short 0.0375 BTC (≈ 1,928.77 USDT) · margin ≈ 22.69 at 85x cross\nStop-loss: 53,832.07 (+4.66%) · loses ≈ 89.93 USDT if hit"
+ },
+ {
+  "t": 1796316619846,
+  "bar": 1796295600000,
+  "title": "SHORT ENTRY · BTCUSDT 1H",
+  "body": "All-in-one v2 · 4H algo: sell at market now (last close 52,510.76)\nBitunix: Open Short 0.0215 BTC (≈ 1,128.98 USDT) · margin ≈ 13.28 at 85x cross\nStop-loss: 56,686.34 (+7.95%) · loses ≈ 89.78 USDT if hit"
+ }
+]

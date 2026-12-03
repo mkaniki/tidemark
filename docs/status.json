@@ -1,7 +1,7 @@
 {
- "checked": 1796273663577,
- "lastBar": 1796266800000,
- "price": 59379.71,
+ "checked": 1796316620187,
+ "lastBar": 1796310000000,
+ "price": 54682.14,
  "sizing": "Growth: 3% risk, 50% weekly",
  "paused": false,
  "parts": {
@@ -11,12 +11,20 @@
  },
  "positions": [
   {
+   "part": "4H algo",
+   "side": "SHORT",
+   "since": 1796299200000,
+   "entry": 52469.670656,
+   "stop": 56686.34179236982,
+   "unrealisedPct": -4.216663295840606
+  },
+  {
    "part": "Weekly",
    "side": "SHORT",
    "since": 1794182400000,
    "entry": 74791.558848,
    "stop": 89821.728,
-   "unrealisedPct": 20.60640142468715
+   "unrealisedPct": 26.887284016727975
   }
  ]
 }
