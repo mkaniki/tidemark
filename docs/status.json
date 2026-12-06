@@ -1,7 +1,7 @@
 {
- "checked": 1796509009383,
- "lastBar": 1796504400000,
- "price": 43668.17,
+ "checked": 1796519530381,
+ "lastBar": 1796515200000,
+ "price": 43122.42,
  "sizing": "Growth: 3% risk, 50% weekly",
  "paused": false,
  "parts": {
@@ -16,7 +16,7 @@
    "since": 1796299200000,
    "entry": 52469.670656,
    "stop": 49538.95439610434,
-   "unrealisedPct": 16.774453786272314
+   "unrealisedPct": 17.814578477692677
   },
   {
    "part": "1H legs",
@@ -24,7 +24,7 @@
    "since": 1796371200000,
    "entry": 50584.350119999996,
    "stop": 53492.11829406503,
-   "unrealisedPct": 13.672568894515624
+   "unrealisedPct": 14.751459892829
   },
   {
    "part": "Weekly",
@@ -32,7 +32,7 @@
    "since": 1794182400000,
    "entry": 74791.558848,
    "stop": 89821.728,
-   "unrealisedPct": 41.61350468874774
+   "unrealisedPct": 42.34319933398054
   }
  ]
 }
