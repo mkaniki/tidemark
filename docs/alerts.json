@@ -1,5 +1,11 @@
 [
  {
+  "t": 1796833722218,
+  "bar": 1796817600000,
+  "title": "TRAILING STOP HIT · BTCUSDT 1H SHORT",
+  "body": "All-in-one v2 · 4H algo: stopped out at 49,538.95 (profit +5.59% on the price move, entry 52,469.67). If your Bitunix stop didn't fill, close at market."
+ },
+ {
   "t": 1796633763412,
   "bar": 1796626800000,
   "title": "EXIT (Time) · BTCUSDT 1H SHORT",
