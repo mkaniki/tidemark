@@ -1,7 +1,7 @@
 {
- "checked": 1797390513444,
- "lastBar": 1797386400000,
- "price": 44846.96,
+ "checked": 1797408034778,
+ "lastBar": 1797404400000,
+ "price": 44574.74,
  "sizing": "Growth: 3% risk, 50% weekly",
  "paused": false,
  "parts": {
@@ -16,7 +16,7 @@
    "since": 1794182400000,
    "entry": 74791.558848,
    "stop": 89821.728,
-   "unrealisedPct": 40.03740436652331
+   "unrealisedPct": 40.401375921860506
   }
  ]
 }
