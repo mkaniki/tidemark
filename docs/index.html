@@ -932,7 +932,7 @@ async function getCandles(sym,tf,since,isCur,label){
   IDB.put(key,Object.assign(toRec(all),{from}));
   let i0=0;while(i0<all.length&&all[i0].t<since)i0++;return all.slice(i0)}
 async function fetchBars(sym,tf,id){
-  const since=sinceOf()||Math.max(FIRST,Date.now()-(+S.depth+2)*TF[tf]),W=want(tf);
+  const W=want(tf),since=Math.max(FIRST,sinceOf()||0,Date.now()-(W+2)*TF[tf]);   // never fetch more than the bars that will be kept
   const out=await getCandles(sym,tf,since,()=>id===loadId,`Loading ${sym} ${TFL[tf]}…`);
   return out&&out.slice(-W)}
 function synth(sym,tf){
@@ -1124,7 +1124,7 @@ function render(){MKH=[];
   const acc=[Infinity,-Infinity];
   for(let i=i0;i<=i1;i++){const b=B[i];if(isLine){acc[0]=Math.min(acc[0],b.c);acc[1]=Math.max(acc[1],b.c)}else{acc[0]=Math.min(acc[0],b.l);acc[1]=Math.max(acc[1],b.h)}}
   const ovSt=S.studies.filter(st=>S.R[st.uid]?.ov);
-  for(const st of ovSt)if(!st.hide)plotRange(st,S.R[st.uid],i0,i1,acc);
+  if(!S.pco)for(const st of ovSt)if(!st.hide)plotRange(st,S.R[st.uid],i0,i1,acc);
   cmpRange(i0,i1,acc);
   let[lo,hi]=acc;if(!isFinite(lo)){lo=c[n-1].l;hi=c[n-1].h}
   const hasVol=ovSt.some(st=>st.id==='vol'&&!st.hide),volPad=hasVol?.18:0;
@@ -2126,9 +2126,9 @@ $('#tfs').addEventListener('change',e=>{if(e.target.id!=='tfMore')return;const v
   if(v!==S.tf){S.tf=v;store.set('tf',v);renderTF();load()}});
 
 /* ---------- price scale modes: auto-fit, percent, log, invert (bottom right of the chart) ---------- */
-S.pct=store.get('pct',false);S.inv=store.get('inv',false);S.auto=store.get('auto',false);
+S.pco=store.get('pco',true);S.pct=store.get('pct',false);S.inv=store.get('inv',false);S.auto=store.get('auto',false);
 const scb=document.createElement('div');scb.className='scb';scb.id='scb';wrap.append(scb);
-function markScale(){scb.innerHTML=[['auto','Auto','Auto-fit: the price scale follows the candles (vertical dragging is off)',S.auto],['pct','%','Percent scale: from the first visible candle',S.pct],['log','Log','Logarithmic scale',S.log],['inv','Inv','Invert the price scale (upside-down chart)',S.inv]]
+function markScale(){scb.innerHTML=[['auto','Auto','Auto-fit: the price scale follows the candles (vertical dragging is off). Right-click the price axis for more.',S.auto],['pct','%','Percent scale: from the first visible candle',S.pct],['log','Log','Logarithmic scale',S.log],['inv','Inv','Invert the price scale (upside-down chart)',S.inv]]
   .map(([k,t,ti,on])=>`<button data-s="${k}" class="${on?'on':''}" title="${ti}">${t}</button>`).join('');markLog()}
 scb.addEventListener('pointerdown',e=>e.stopPropagation());
 scb.addEventListener('click',e=>{const k=e.target.closest('[data-s]')?.dataset.s;if(!k)return;
@@ -2199,7 +2199,7 @@ addEventListener('storage',e=>{if(e.key==='tm-draw'){S.draw=store.get('draw',{})
 function drawXT(g,C){if(S.xt==null||S.mouse||!S.c.length)return;const x=Math.round(X(idxOf(S.xt)))+.5;if(x<0||x>L.pw)return;g.strokeStyle=C.cross;g.setLineDash([4,4]);g.beginPath();g.moveTo(x,0);g.lineTo(x,L.H-TAX);g.stroke();g.setLineDash([])}
 
 /* ---------- cloud sync between your devices: a private (secret) GitHub gist, using a token you paste once ---------- */
-const SYNCK=['draw','wl','alerts','scripts','studies','tfFav','gsel','cmp','layout','linkSym','setups','sym','tf','depth','type','log','pct','inv','auto','magnet','hideDraw'];
+const SYNCK=['pco','draw','wl','alerts','scripts','studies','tfFav','gsel','cmp','layout','linkSym','setups','sym','tf','depth','type','log','pct','inv','auto','magnet','hideDraw'];
 const sy={tok:()=>store.get('syncTok','')||'',gist:()=>store.get('syncGist','')||'',at:()=>store.get('syncAt',0)};
 async function gapi(path,opts={}){const r=await fetch('https://api.github.com'+path,{...opts,headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+sy.tok(),...(opts.body?{'Content-Type':'application/json'}:{})}});
   if(!r.ok){const t=await r.text();throw new Error(r.status===401?'token not accepted':r.status===403||r.status===404?'the token needs Gists: read and write permission':'GitHub '+r.status+' '+t.slice(0,80))}return r.json()}
@@ -2290,7 +2290,7 @@ function zoomBox(x1,y1,x2,y2){const n=S.c.length;if(!L||!n)return;ZH.push({end:S
   // work out the vertical scale the same way render() does, so the box's price range fills the chart
   const start=S.end-L.pw/nb,i0=Math.max(0,Math.floor(start)),i1=Math.min(n-1,Math.ceil(S.end)),B=S.type==='ha'?S.ha:S.c,isLine=['line','area','baseline'].includes(S.type),acc=[Infinity,-Infinity];
   for(let i=i0;i<=i1;i++){const x=B[i];if(isLine){acc[0]=Math.min(acc[0],x.c);acc[1]=Math.max(acc[1],x.c)}else{acc[0]=Math.min(acc[0],x.l);acc[1]=Math.max(acc[1],x.h)}}
-  const ovSt=S.studies.filter(st=>S.R[st.uid]?.ov);for(const st of ovSt)if(!st.hide)plotRange(st,S.R[st.uid],i0,i1,acc);cmpRange(i0,i1,acc);
+  const ovSt=S.studies.filter(st=>S.R[st.uid]?.ov);if(!S.pco)for(const st of ovSt)if(!st.hide)plotRange(st,S.R[st.uid],i0,i1,acc);cmpRange(i0,i1,acc);
   let[lo,hi]=acc;if(!isFinite(lo))return;const volPad=ovSt.some(st=>st.id==='vol'&&!st.hide)?.18:0,pl=.08+volPad,ph=.1,lg=S.log&&lo>0&&p1>0;
   const f=lg?Math.log:(v=>v),A=f(lo),Bh=f(hi),span=(Bh-A)||Math.abs(Bh)*.01||1,P1=f(p1),P2=f(p2);
   const ys=Math.max(.02,(P2-P1)/span-(pl+ph)),mid=(P1+P2)/2+span*(pl-ph)/2;S.ys=Math.min(20,ys);S.yo=(mid-(A+Bh)/2)/(span*S.ys);
@@ -2314,7 +2314,7 @@ function drawingItems(d){const list=()=>S.draw[S.sym]||[];return[TNAME[d.type]||
   {ic:'⧉',t:'Duplicate',f:()=>{pushHist();const c=JSON.parse(JSON.stringify(d));delete c.alert;const sh=pt=>({t:pt.t+ms()*5,p:pt.p});if(c.pts)c.pts=c.pts.map(sh);else for(const k of['a','b','c'])if(c[k])c[k]=sh(c[k]);list().push(c);S.sel=c;saveDraw()}},
   {ic:'⤒',t:'Bring to front',f:()=>{const L2=list(),i=L2.indexOf(d);if(i>=0){L2.splice(i,1);L2.push(d);saveDraw()}}},
   '-',{ic:'🗑',t:'Remove',k:'Del',f:()=>{pushHist();S.draw[S.sym]=list().filter(x=>x!==d);S.sel=null;saveDraw()}}]}
-function scaleItems(){return[{t:'Auto (fit the candles)',on:S.auto,f:()=>{S.auto=!S.auto;if(S.auto){S.ys=1;S.yo=0}store.set('auto',S.auto);markScale()}},
+function scaleItems(){return[{t:'Scale price chart only (lines far from price can go off-screen)',on:S.pco,f:()=>{S.pco=!S.pco;store.set('pco',S.pco)}},{t:'Auto (fit the candles)',on:S.auto,f:()=>{S.auto=!S.auto;if(S.auto){S.ys=1;S.yo=0}store.set('auto',S.auto);markScale()}},
   {t:'Logarithmic',on:S.log,f:()=>{S.log=!S.log;store.set('log',S.log);markScale()}},{t:'Percent',on:S.pct,f:()=>{S.pct=!S.pct;store.set('pct',S.pct);markScale()}},
   {t:'Invert scale',on:S.inv,f:()=>{S.inv=!S.inv;store.set('inv',S.inv);markScale()}},{t:'Reset price scale',f:()=>{S.ys=1;S.yo=0}}]}
 function openCtx(D){if(!L)return;const r=cv.getBoundingClientRect(),mx=D.cx-r.left,my=D.cy-r.top;
