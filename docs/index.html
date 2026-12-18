@@ -1209,6 +1209,7 @@ function render(){MKH=[];
   g.font='12px Inter,system-ui,sans-serif';
 
   drawXT(g,C);
+  if(S.drag?.zbox){const D=S.drag;g.fillStyle=alpha(C.acc,.12);g.strokeStyle=C.acc;g.lineWidth=1;g.setLineDash([4,3]);g.fillRect(D.x,D.y,D.x2-D.x,D.y2-D.y);g.strokeRect(D.x+.5,D.y+.5,D.x2-D.x,D.y2-D.y);g.setLineDash([])}
   const m=S.mouse;
   if(m&&m.x<pw&&m.y<H-TAX&&!S.drag?.pan){
     const idx=Math.round(start+m.x/bw-.5),x=Math.round(X(idx))+.5;
@@ -1367,6 +1368,7 @@ cv.addEventListener('pointerdown',e=>{
   if(S.rp.pick){const i=Math.round(L.start+m.x/S.bw-.5);startReplay(Math.max(20,Math.min(S.base.length-2,i)));return}
   const inMain=m.y<L.mainH;closePop();
   if(S.tool==='cursor'&&inMain){const hm=markerAt(m.x,m.y);if(hm){showPop(hm,m);return}}
+  if(S.tool==='zoombox'){S.drag={zbox:true,x:m.x,y:Math.min(m.y,L.mainH),x2:m.x,y2:Math.min(m.y,L.mainH)};draw();return}
   if(S.tool!=='cursor'&&inMain){const pt=ptAt(m.x,m.y),T=S.tool;
     if(NPTS[T]){const P=S.pending;if(!P||!P.pts){S.pending={type:T,pts:[pt,{...pt}]}}else{P.pts[P.pts.length-1]=pt;if(P.pts.length>=NPTS[T]){if(T==='callout'){const v=prompt('Callout text','');P.text=(v||'').trim()||'Note'}commit(P)}else P.pts.push({...pt})}draw();return}
     if(T==='hray')return commit({type:'hray',a:pt});
@@ -1383,7 +1385,8 @@ cv.addEventListener('pointerdown',e=>{
 });
 cv.addEventListener('pointermove',e=>{if(PINCH)return;
   const m=pos(e);S.mouse=m;const D=S.drag;
-  if(D?.pan){S.end=D.end-(m.x-D.x)/S.bw;if(D.v&&!S.auto)S.yo=D.yo+(m.y-D.y)/L.mainH*1.18}
+  if(D?.zbox){D.x2=Math.max(0,Math.min(L.pw,m.x));D.y2=Math.max(0,Math.min(L.mainH,m.y))}
+  else if(D?.pan){S.end=D.end-(m.x-D.x)/S.bw;if(D.v&&!S.auto)S.yo=D.yo+(m.y-D.y)/L.mainH*1.18}
   else if(D?.axis){if(S.auto){S.auto=false;store.set('auto',false);markScale()}S.ys=Math.max(.05,Math.min(20,D.ys*Math.exp((D.y-m.y)/150)))}
   else if(D?.taxis){const nb=Math.max(1.5,Math.min(80,D.bw*Math.exp((D.x-m.x)/200)));S.bw=nb;S.end=D.end}
   else if(D?.shape){const p=ptAt(m.x,m.y),s=D.shape;
@@ -1395,6 +1398,7 @@ cv.addEventListener('pointermove',e=>{if(PINCH)return;
   draw();
 });
 const up=()=>{const D=S.drag;S.drag=null;
+  if(D?.zbox){if(Math.abs(D.x2-D.x)>8&&Math.abs(D.y2-D.y)>8)zoomBox(D.x,D.y,D.x2,D.y2);else toast('Drag a box over the area you want to magnify.');S.tool='cursor';renderRail()}
   if(D?.shape)saveDraw();
   if(D?.place&&S.pending){const a=scr(S.pending.a),b=scr(S.pending.b);if(Math.hypot(a.x-b.x,a.y-b.y)>8)commit(S.pending)}
   draw()};
@@ -1915,7 +1919,7 @@ const KEYS={trend:'Alt+T',hline:'Alt+H',vline:'Alt+V',fib:'Alt+F'};
 S.gsel=Object.assign({},store.get('gsel',{}));S.hideDraw=store.get('hideDraw',false);
 const gCur=g=>S.gsel[g.k]&&g.tools.includes(S.gsel[g.k])?S.gsel[g.k]:g.tools[0];
 const svg=(p,w=18)=>`<svg width="${w}" height="${w}" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
-const UTIL=[['magnet','Magnet: snap to open/high/low/close','<path d="M4 3v6a5 5 0 0010 0V3"/><path d="M4 6h3M11 6h3"/>'],
+const UTIL=[['zoombox','Zoom in: drag a box over the part of the chart to magnify','<circle cx="7.5" cy="7.5" r="5"/><path d="M11.3 11.3L16 16M5.5 7.5h4M7.5 5.5v4"/>'],['zoomout','Zoom out: back to the view before your last box zoom','<circle cx="7.5" cy="7.5" r="5"/><path d="M11.3 11.3L16 16M5.5 7.5h4"/>'],['magnet','Magnet: snap to open/high/low/close','<path d="M4 3v6a5 5 0 0010 0V3"/><path d="M4 6h3M11 6h3"/>'],
   ['hideall','Hide all drawings','<path d="M1 9s3-5 8-5 8 5 8 5-3 5-8 5-8-5-8-5z"/><circle cx="9" cy="9" r="2"/><path d="M2 16L16 2"/>'],
   ['objects','Object list: every drawing on this symbol','<path d="M3 4h12M3 9h12M3 14h12"/><circle cx="1.5" cy="4" r=".6"/>'],
   ['undo','Undo (Ctrl+Z)','<path d="M5 7h7a4 4 0 010 8H8"/><path d="M8 4L5 7l3 3"/>'],
@@ -1924,7 +1928,7 @@ const UTIL=[['magnet','Magnet: snap to open/high/low/close','<path d="M4 3v6a5 5
 renderRail=function(){
   const grp=GROUPS.map(g=>{const t=gCur(g),on=g.tools.includes(S.tool);return `<button data-g="${g.k}" data-k="${t}" title="${TNAME[t]}${KEYS[t]?' ('+KEYS[t]+')':''} · more ${g.name.toLowerCase()} tools: right-click or hold" aria-label="${TNAME[t]}" class="grp ${on?'on':''}">${svg(ICONS[t])}<i class="gtri" data-open="${g.k}"></i></button>`}).join('');
   $('#rail').innerHTML=`<button data-k="cursor" title="Crosshair (pan & select)" aria-label="Crosshair" class="${S.tool==='cursor'?'on':''}">${svg('<path d="M9 2v14M2 9h14"/>')}</button>`+grp+'<hr>'+
-    UTIL.map(([k,t,p])=>`<button data-k="${k}" title="${t}" aria-label="${t}" class="${(k==='magnet'&&S.magnet)||(k==='hideall'&&S.hideDraw)?'on':''}">${svg(p)}</button>`).join('')};
+    UTIL.map(([k,t,p])=>`<button data-k="${k}" title="${t}" aria-label="${t}" class="${(k==='magnet'&&S.magnet)||(k==='hideall'&&S.hideDraw)||k===S.tool?'on':''}">${svg(p)}</button>`).join('')};
 function openFly(gk,btn){closeFly();const g=GROUPS.find(x=>x.k===gk);if(!g)return;const r=btn.getBoundingClientRect(),el=document.createElement('div');el.className='fly';el.id='fly';
   el.innerHTML=`<div class="flyh">${g.name}</div>`+g.tools.map(t=>`<button data-t="${t}" class="${S.tool===t?'on':''}">${svg(ICONS[t])}<span>${TNAME[t]}</span>${KEYS[t]?`<kbd>${KEYS[t]}</kbd>`:''}</button>`).join('');
   document.body.append(el);el.style.left=(r.right+6)+'px';el.style.top=Math.min(r.top,innerHeight-el.offsetHeight-8)+'px';
@@ -1938,7 +1942,8 @@ document.addEventListener('pointerdown',e=>{if(!e.target.closest('#fly,.gtri,[da
   R.addEventListener('click',e=>{if(holdT===-1){holdT=0;e.stopImmediatePropagation();return}
     const tri=e.target.closest('.gtri');if(tri){e.stopImmediatePropagation();const b=tri.closest('[data-g]');openFly(b.dataset.g,b);return}
     const k=e.target.closest('button')?.dataset.k;if(k==='hideall'){e.stopImmediatePropagation();S.hideDraw=!S.hideDraw;store.set('hideDraw',S.hideDraw);if(S.hideDraw)S.sel=null;toast(S.hideDraw?'Drawings hidden. Click the eye again to show them.':'Drawings shown.');renderRail();draw()}
-    else if(k==='objects'){e.stopImmediatePropagation();openObjects()}},true)}
+    else if(k==='objects'){e.stopImmediatePropagation();openObjects()}
+    else if(k==='zoomout'){e.stopImmediatePropagation();zoomBack()}},true)}
 
 /* geometry helpers for point-list drawings */
 const lineAt=(a,b,t)=>{if(b.t===a.t)return a.p;const f=(t-a.t)/(b.t-a.t);return S.log&&a.p>0&&b.p>0?Math.exp(Math.log(a.p)+(Math.log(b.p)-Math.log(a.p))*f):a.p+(b.p-a.p)*f};
@@ -2274,6 +2279,20 @@ $('#snapBtn')?.addEventListener('click',e=>snapshot(e.currentTarget));
 $('#syncBtn')?.addEventListener('click',openSync);
 if(EMB){document.body.classList.add('embed');S.alerts=[];}
 
+/* ---------- magnifying glass: drag a box to zoom into that time and price range; zoom out steps back ---------- */
+const ZH=[];
+function zoomBox(x1,y1,x2,y2){const n=S.c.length;if(!L||!n)return;ZH.push({end:S.end,bw:S.bw,ys:S.ys,yo:S.yo||0,auto:S.auto});if(ZH.length>30)ZH.shift();
+  const a=L.start+Math.min(x1,x2)/S.bw,b=L.start+Math.max(x1,x2)/S.bw,pA=L.M.p(y1),pB=L.M.p(y2),p1=Math.min(pA,pB),p2=Math.max(pA,pB);
+  const nb=Math.max(1.5,Math.min(80,L.pw/Math.max(1,b-a)));S.bw=nb;S.end=(a+b)/2+L.pw/nb/2;
+  // work out the vertical scale the same way render() does, so the box's price range fills the chart
+  const start=S.end-L.pw/nb,i0=Math.max(0,Math.floor(start)),i1=Math.min(n-1,Math.ceil(S.end)),B=S.type==='ha'?S.ha:S.c,isLine=['line','area','baseline'].includes(S.type),acc=[Infinity,-Infinity];
+  for(let i=i0;i<=i1;i++){const x=B[i];if(isLine){acc[0]=Math.min(acc[0],x.c);acc[1]=Math.max(acc[1],x.c)}else{acc[0]=Math.min(acc[0],x.l);acc[1]=Math.max(acc[1],x.h)}}
+  const ovSt=S.studies.filter(st=>S.R[st.uid]?.ov);for(const st of ovSt)if(!st.hide)plotRange(st,S.R[st.uid],i0,i1,acc);cmpRange(i0,i1,acc);
+  let[lo,hi]=acc;if(!isFinite(lo))return;const volPad=ovSt.some(st=>st.id==='vol'&&!st.hide)?.18:0,pl=.08+volPad,ph=.1,lg=S.log&&lo>0&&p1>0;
+  const f=lg?Math.log:(v=>v),A=f(lo),Bh=f(hi),span=(Bh-A)||Math.abs(Bh)*.01||1,P1=f(p1),P2=f(p2);
+  const ys=Math.max(.02,(P2-P1)/span-(pl+ph)),mid=(P1+P2)/2+span*(pl-ph)/2;S.ys=Math.min(20,ys);S.yo=(mid-(A+Bh)/2)/(span*S.ys);
+  if(S.auto){S.auto=false;store.set('auto',false);markScale()}draw()}
+function zoomBack(){const z=ZH.pop();if(!z){zoomBy(1/1.6);return}S.end=z.end;S.bw=z.bw;S.ys=z.ys;S.yo=z.yo;if(z.auto!==S.auto){S.auto=z.auto;store.set('auto',S.auto);markScale()}draw()}
 /* ---------- boot ---------- */
 new ResizeObserver(draw).observe(wrap);
 new MutationObserver(()=>{draw();drawEquity()}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
