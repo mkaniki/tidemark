@@ -68,5 +68,6 @@ The green **Bot ✓** button in the app opens the bot panel: last check, open po
 | `docs/` | the phone app (served by GitHub Pages) plus the bot's status files |
 | `.github/workflows/alerts.yml` | the hourly schedule |
 | `config.json` | symbol, sizing, Bitunix leverage setting |
+| `scripts/hyperwave.js` | readable copy of the **HyperWave · Elliott Wave** template (chart and backtest only; not used by the cloud bot) |
 
 Backtest results are not a promise of future returns. This is not financial advice.
