@@ -69,7 +69,8 @@ body.embed .body{grid-template-columns:minmax(0,1fr)!important}
 @media (max-width:860px){.scb{bottom:76px;right:78px}}
 .scb button{font:600 11px Inter,system-ui;padding:3px 7px;border-radius:5px;color:var(--mute);background:var(--bg);border:1px solid var(--line)}.scb button.on{color:var(--acc);border-color:var(--acc)}
 .menu{position:fixed;z-index:40;background:var(--bg);border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 30px rgba(0,0,0,.25);padding:4px;min-width:230px;max-width:340px;font-size:13px}
-.menu>button{display:flex;align-items:center;gap:10px;width:100%;padding:7px 10px;border-radius:6px;text-align:left;color:var(--ink)}.menu.ctx{min-width:250px;max-height:80vh;overflow:auto}.menu hr{border:0;border-top:1px solid var(--line);margin:4px 0}.menu .ci{width:18px;text-align:center;color:var(--mute);flex:none}.menu kbd{margin-left:auto;font:11px Inter,system-ui;color:var(--mute)}.menu .ck2{margin-left:auto;color:var(--acc);font-weight:700;width:14px}.menu>button:disabled{opacity:.45}
+.menu>button{display:flex;align-items:center;gap:10px;width:100%;padding:7px 10px;border-radius:6px;text-align:left;color:var(--ink)}.upd{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:50;display:flex;align-items:center;gap:10px;background:var(--ink);color:var(--bg);padding:8px 8px 8px 14px;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.3);font-size:14px;max-width:calc(100vw - 24px)}.upd .x{color:var(--bg);opacity:.7;font-size:18px;padding:0 6px}
+.menu.ctx{min-width:250px;max-height:80vh;overflow:auto}.menu hr{border:0;border-top:1px solid var(--line);margin:4px 0}.menu .ci{width:18px;text-align:center;color:var(--mute);flex:none}.menu kbd{margin-left:auto;font:11px Inter,system-ui;color:var(--mute)}.menu .ck2{margin-left:auto;color:var(--acc);font-weight:700;width:14px}.menu>button:disabled{opacity:.45}
 .menu>button:hover{background:var(--hov)}.menu>button.on{color:var(--acc)}
 .mhd{font-size:11px;color:var(--mute);padding:6px 10px 2px;text-transform:uppercase;letter-spacing:.04em}.mnote{font-size:12px;color:var(--mute);padding:4px 10px}.mck{display:flex;gap:8px;align-items:center;padding:6px 10px;font-size:13px}
 .lico{display:grid;width:22px;height:16px;gap:1px;border:1px solid currentColor;border-radius:3px;padding:1px;flex:none}.lico i{background:currentColor;opacity:.35;display:none}
@@ -299,6 +300,7 @@ table.t{width:100%;border-collapse:collapse;font-size:13px}
         <div class="ckrow"><span>Strategy alerts for</span><label class="ck"><input type="checkbox" data-d="evEntry"> Entries</label><label class="ck"><input type="checkbox" data-d="evTp"> Take-profits</label><label class="ck"><input type="checkbox" data-d="evSl"> Stops</label><label class="ck"><input type="checkbox" data-d="evExit"> Other exits</label><label class="ck"><input type="checkbox" data-d="evMove"> Stop moves</label></div>
         <button class="btn ghost" id="dTest" type="button">Send a test alert</button>
         <p class="note">Alerts run while this page is open and your computer is awake. Keep the tab open (it can be in the background).</p>
+        <p class="note" id="appv"></p>
       </div>
       <h2>Recent alerts</h2>
       <div class="alog" id="alog"></div>
@@ -2340,6 +2342,12 @@ function openCtx(D){if(!L)return;const r=cv.getBoundingClientRect(),mx=D.cx-r.le
 $('#lg').addEventListener('contextmenu',e=>{const r=e.target.closest('[data-uid]');if(!r)return;e.preventDefault();const st=S.studies.find(s=>s.uid===r.dataset.uid);if(st)ctxMenu(e.clientX,e.clientY,studyItems(st))});
 $('#lg').addEventListener('dblclick',e=>{const r=e.target.closest('.ln');if(!r)return;const st=S.studies.find(s=>s.uid===r.closest('[data-uid]').dataset.uid);if(st)openSettings(st)});
 $('#lg').addEventListener('click',e=>{const n=e.target.closest('.ln');if(!n)return;const row=n.closest('.lrow');$$('#lg .lrow.act').forEach(x=>{if(x!==row)x.classList.remove('act')});row.classList.toggle('act')});
+/* ---------- updates: tell the user when a newer version of the app is on the server ---------- */
+const APPV='20261218.0649';
+async function checkUpdate(){if(EMB||!/^https?:$/.test(location.protocol))return;try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text(),m=/const APPV='([^']+)'/.exec(t);
+  if(m&&m[1]!==APPV&&!$('#upd')){const d=document.createElement('div');d.id='upd';d.className='upd';d.innerHTML=`<span>A new version of Tidemark is ready.</span><button class="btn" id="updB">Update</button><button class="x" aria-label="Later" title="Later">×</button>`;document.body.append(d);
+    d.querySelector('#updB').onclick=async()=>{try{const r=await navigator.serviceWorker?.getRegistration();await r?.update()}catch(e){}location.reload()};d.querySelector('.x').onclick=()=>d.remove()}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});setInterval(checkUpdate,3e5);setTimeout(checkUpdate,8000);
 /* ---------- boot ---------- */
 new ResizeObserver(draw).observe(wrap);
 new MutationObserver(()=>{draw();drawEquity()}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
@@ -2350,6 +2358,7 @@ if(!store.get('algo1',false)){store.set('algo1',true);let sc=S.scripts.find(s=>s
   if(!S.studies.some(s=>s.sid===sc.id)){S.studies.push({uid:uid(),id:'script',sid:sc.id,p:{}});saveStudies()}S.curScript=sc.id;S.panel={open:true,tab:'tester',h:340};}
 {const sc=S.scripts.find(s=>s.name===ORIG.name);if(sc&&!store.get('algo3',false)){store.set('algo3',true);store.set('algo2',true);
   if(sc.code===OLD_ALGO||sc.code===OLD_ALGO2)sc.code=ORIG.code;else if(sc.code!==ORIG.code&&!S.scripts.some(x=>x.code===ORIG.code))S.scripts.push({id:uid(),name:'BTC Regime-Adaptive (Bitunix)',code:ORIG.code});store.set('scripts',S.scripts)}}
+$('#appv').textContent='App version '+APPV;
 renderAlog();
 {const t=TPL.find(x=>x.name==='HyperWave · Elliott Wave'),old=new Set([3427636045,2552582359]);if(t){let ch=false;for(const sc of S.scripts)if(old.has(hash(sc.code))){sc.code=t.code;ch=true}if(ch)store.set('scripts',S.scripts)}}
 if(!store.get('algo4',false)){store.set('algo4',true);for(const t of TPL.filter(t=>/4H signals|Trend-Leg/.test(t.name)))if(!S.scripts.some(x=>x.name===t.name))S.scripts.push({id:uid(),name:t.name,code:t.code});store.set('scripts',S.scripts)}
