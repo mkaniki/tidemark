@@ -322,16 +322,19 @@ const bt = strategy.runMulti(parts, { cost, funding8h: P.funding / 100, fundingS
 const ms = (() => { const d = []; for (let j = Math.max(1, n - 60); j < n; j++) d.push(time[j] - time[j - 1]); d.sort((a, b) => a - b); return d.length ? d[d.length >> 1] : 36e5 })()   // typical bar spacing
 const reachedSince = (i, dir) => { let m = dir > 0 ? -Infinity : Infinity; for (let j = i + 1; j < n; j++) m = dir > 0 ? Math.max(m, H[j]) : Math.min(m, L[j]); return m }
 // only targets price has NOT reached yet since the turn (the wave in progress has already passed the others)
-const bestTarget = (c, dn, from, dir, turnIdx) => { const ex = reachedSince(turnIdx, dir), lim = isFinite(ex) && dir * (ex - from) > 0 ? ex : from
-  const t = c.targets.filter(x => dir * (x.price - lim) > 0); if (!t.length) return null
+const bestTarget = (c, dn, from, dir, turnIdx, pos) => { const ex = reachedSince(turnIdx, dir), lim = isFinite(ex) && dir * (ex - from) > 0 ? ex : from
+  const t = c.targets.filter(x => dir * (x.price - lim) > 0 && (!pos || x.price > 0)); if (!t.length) return null
   return t.reduce((m, x) => targetProb(x.key, dn, x.prior) > targetProb(m.key, dn, m.prior) ? x : m) }
 const clampT = (t, lo, hi) => Math.max(1, Math.round(Math.min(hi, Math.max(lo, t))))
 function impulseFrom(s, e1, e2, d, c, dn) {   // from the end of wave 2: waves 3, 4, 5
   const w1 = Math.abs(e1.price - s.price), t1 = Math.max(1, e1.idx - s.idx), t2 = Math.max(1, e2.idx - e1.idx), r2 = Math.abs(e1.price - e2.price) / w1
-  const tg = bestTarget(c, dn, e2.price, d, e2.idx); if (!tg) return null; const p3 = tg.price, l3 = Math.abs(p3 - e2.price)
+  const tg = bestTarget(c, dn, e2.price, d, e2.idx); if (!tg) return null; let p3 = tg.price, l3 = Math.abs(p3 - e2.price)
   const i3 = e2.idx + clampT(t1 * l3 / w1, 0.5 * t1, 2.5 * t1)
-  const p4 = p3 - d * 0.382 * l3, i4 = i3 + clampT(r2 >= 0.5 ? t2 * 1.5 : t2 / 0.67, 1, 3 * t1)   // alternation: a sharp 2 -> sideways 4
-  const p5 = p4 + d * w1, i5 = i4 + t1
+  let p4 = p3 - d * 0.382 * l3, p5 = p4 + d * w1
+  const i4 = i3 + clampT(r2 >= 0.5 ? t2 * 1.5 : t2 / 0.67, 1, 3 * t1), i5 = i4 + t1   // alternation: a sharp 2 -> sideways 4
+  if (p3 <= 0 || p4 <= 0 || p5 <= 0) {   // multi-year moves: do the same Fibonacci maths in percentage (log) terms
+    const lg = Math.log, m3 = tg ? +tg.key.split(':')[1] || 1.618 : 1.618, W1 = Math.abs(lg(e1.price) - lg(s.price)), L3 = m3 * W1
+    p3 = Math.exp(lg(e2.price) + d * L3); p4 = Math.exp(lg(p3) - d * 0.382 * L3); p5 = Math.exp(lg(p4) + d * W1) }
   return [{ i: e2.idx, p: e2.price, lb: '' }, { i: i3, p: p3, lb: '3', why: tg ? tg.label : 'W3 = 1.618 x W1' }, { i: i4, p: p4, lb: '4', why: '38.2% of W3' }, { i: i5, p: p5, lb: '5', why: 'W5 = W1' }] }
 function abcTo(from, end, tA) {                // zigzag: C = A, B retraces half of A, ends at `end`
   const d = sgn(end - from.price), tot = Math.abs(end - from.price), A = tot / 1.5
@@ -341,7 +344,7 @@ function project0(c, dn) { const q = c.points, d = c.dir
   if (c.setup === 'wave2_end') return impulseFrom(q[0], q[1], q[2], d, c, dn)
   if (c.setup === 'correction_end') { const path = impulseFrom(q[0], q[1], q[4], d, c, dn); path.forEach(x => { if (x.lb) x.lb = '(' + x.lb + ')' }); return path }
   if (c.setup === 'wave4_end') { const [s, e1, , e3, e4] = q, w1 = Math.abs(e1.price - s.price), t1 = Math.max(1, e1.idx - s.idx)
-    const tg = bestTarget(c, dn, e4.price, d, e4.idx); if (!tg) return null; const i5 = e4.idx + clampT(t1 * Math.abs(tg.price - e4.price) / w1, 0.5 * t1, 2.5 * t1)
+    const tg = bestTarget(c, dn, e4.price, d, e4.idx, true); if (!tg) return null; const i5 = e4.idx + clampT(t1 * Math.abs(tg.price - e4.price) / w1, 0.5 * t1, 2.5 * t1)
     const abc = abcTo({ idx: i5, price: tg.price }, e4.price, Math.max(1, e4.idx - e3.idx)).slice(1)
     return [{ i: e4.idx, p: e4.price, lb: '' }, { i: i5, p: tg.price, lb: '5', why: tg.label }, ...abc] }
   if (c.setup === 'wave5_end') { const [, , , e3, e4, e5] = q; if (d * (reachedSince(e5.idx, d) - e4.price) >= 0) return null; return abcTo(e5, e4.price, Math.max(1, e4.idx - e3.idx)) }
@@ -362,21 +365,25 @@ function drawPath(path, title, color, width) {
 
 // ===================== on the chart =====================
 // zigzag of the chosen wave size, current count labels, its Fibonacci targets and invalidation
-{ const z = zz[SHOWK], pv = z.piv.concat(z.tent() ? [z.tent()] : []), line = new Array(n).fill(null)
+{ NOW = n - 1
+  // use the wave size picked in Settings; if it has no count with a path still ahead, fall back to the next size
+  const order = [SHOWK, ...[1, 0, 2].filter(k => k !== SHOWK)]; let K = SHOWK, cs = [], prim = null
+  for (const k of order) { const dn = DEG[k].name, c2 = candidates(k).filter(c => c.setup !== 'fifth_wave_watch' && !broken(c)).map(c => [confidence(c.setup, dn, c.f), c]).sort((a, b) => b[0] - a[0])
+    const pp = c2.length ? project(c2[0][1], dn) : null; if (pp) { K = k; cs = c2; prim = pp; break } if (k === SHOWK) { cs = c2 } }
+  if (K !== SHOWK) log(`${NAMES[SHOWK]} waves: ${cs.length ? 'price is already past this count’s targets' : 'no clear count right now'}, so the projection uses the ${NAMES[K].toLowerCase()} waves.`)
+  const dnS = DEG[K].name, z = zz[K], pv = z.piv.concat(z.tent() ? [z.tent()] : []), line = new Array(n).fill(null)
   for (let j = 1; j < pv.length; j++) { const a = pv[j - 1], b = pv[j]; for (let x = a.idx; x <= b.idx; x++) line[x] = a.price + (b.price - a.price) * (x - a.idx) / Math.max(1, b.idx - a.idx) }
-  plot(line, NAMES[SHOWK] + ' waves', '#ff9800', { width: 2 })
-  NOW = n - 1; const dnS = DEG[SHOWK].name
-  const cs = candidates(SHOWK).filter(c => c.setup !== 'fifth_wave_watch' && !broken(c)).map(c => [confidence(c.setup, dnS, c.f), c]).sort((a, b) => b[0] - a[0])
+  plot(line, NAMES[K] + ' waves', '#ff9800', { width: 2 })
   if (cs.length) { const [cf, c] = cs[0], marks = {}
     c.points.forEach((p, j) => { const lb = c.labels[j]; if (!lb) return; const id = lb + (p.kind > 0 ? 'h' : 'l'); (marks[id] = marks[id] || { lb, hi: p.kind > 0, d: new Array(n).fill(false) }).d[p.idx] = true })
     for (const m of Object.values(marks)) plotshape(m.d, 'Wave ' + m.lb, { location: m.hi ? 'abovebar' : 'belowbar', shape: 'circle', color: '#ff9800', text: m.lb })
     hline(c.inval, `Count invalid (${SETUP_NAME[c.setup] || c.setup}, ${(cf * 100).toFixed(0)}% conf)`, '#f23645')
-    for (const t of c.targets) hline(t.price, `${t.label} (${(targetProb(t.key, dnS, t.prior) * 100).toFixed(0)}% learned)`, '#089981')
-    log(`${NAMES[SHOWK]} count: ${c.dir > 0 ? 'LONG' : 'SHORT'} setup, ${SETUP_NAME[c.setup] || c.setup} (${c.pattern}), confidence ${(cf * 100).toFixed(0)}%, invalid at ${c.inval}`)
-    const prim = project(c, dnS); if (prim) drawPath(prim, 'Projected path (primary count)', '#e040fb', 2.5); else log('Primary count: price is already past all its targets, so there is no path to project.')
+    for (const t of c.targets) if (t.price > 0) hline(t.price, `${t.label} (${(targetProb(t.key, dnS, t.prior) * 100).toFixed(0)}% learned)`, '#089981')
+    log(`${NAMES[K]} count: ${c.dir > 0 ? 'LONG' : 'SHORT'} setup, ${SETUP_NAME[c.setup] || c.setup} (${c.pattern}), confidence ${(cf * 100).toFixed(0)}%, invalid at ${c.inval}`)
+    if (prim) drawPath(prim, 'Projected path (primary count)', '#e040fb', 2.5); else log('Price is already past every target of the current counts, so there is no path to project. A new count forms after the next swing.')
     const alt = cs.slice(1).find(([, c2]) => c2.dir !== c.dir || c2.setup !== c.setup)
     if (P.showAlt && alt) { const ap = project(alt[1], dnS); if (ap) drawPath(ap, `Projected path (alternate: ${SETUP_NAME[alt[1].setup]}, ${(alt[0] * 100).toFixed(0)}%)`, '#9e9e9e', 1.5) } }
-  else log(`${NAMES[SHOWK]}: no clear count right now. The site: don't force a count; wait.`) }
+  else log(`No clear count at any wave size right now. The site: don't force a count; wait.`) }
 plotshape(watchAt, 'Five waves may be complete', { location: 'abovebar', shape: 'triangledown', color: '#9c27b0', text: '5?' })
 for (const sl of bt.sleeves) plot(sl.stopLine, sl.name + ' stop', '#f23645', { style: 'circles' })
 if (P.debug) { const net = r => r.r - cost * 2 * r.entry / Math.abs(r.entry - r.stop), grp = {}
