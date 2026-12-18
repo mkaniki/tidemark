@@ -1326,7 +1326,7 @@ cv.addEventListener('pointerdown',e=>{
 cv.addEventListener('pointermove',e=>{if(PINCH)return;
   const m=pos(e);S.mouse=m;const D=S.drag;
   if(D?.pan){S.end=D.end-(m.x-D.x)/S.bw;if(D.v)S.yo=D.yo+(m.y-D.y)/L.mainH*1.18}
-  else if(D?.axis)S.ys=Math.max(.05,Math.min(20,D.ys*Math.exp((m.y-D.y)/150)));
+  else if(D?.axis)S.ys=Math.max(.05,Math.min(20,D.ys*Math.exp((D.y-m.y)/150)));
   else if(D?.taxis){const nb=Math.max(1.5,Math.min(80,D.bw*Math.exp((D.x-m.x)/200)));S.bw=nb;S.end=D.end}
   else if(D?.shape){const p=ptAt(m.x,m.y),s=D.shape;
     if(D.h==='a')s.a=p;else if(D.h==='b'){s.b=p;if(s.c&&(s.type==='long'||s.type==='short'))s.c.t=p.t}else if(D.h==='c'){s.c=(s.type==='long'||s.type==='short')?{t:s.b.t,p:p.p}:p}
