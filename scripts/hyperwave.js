@@ -8,11 +8,14 @@
 // Same logic as the HyperWave Python package. Any timeframe; BTC tests below used Binance BTCUSDT with Bitunix costs.
 // REAL-DATA RESULT (Aug 2017 - Nov 2026, after costs): roughly breakeven on 1D, 4H and 1H. No setup was positive in
 // all of 2018-19, 2020-23 and 2024-26. Use it to read the wave count and levels, not as a proven strategy.
+// Draws a PROJECTED PATH (magenta) from the current count: where the next waves may go, from the site's ratios,
+// timed in proportion to the count's earlier legs. Grey = the alternate count's path. Both are scenarios, not promises.
 // Not part of the cloud alert bot. Alerts only fire in the app if you arm them.
 strategy('HyperWave · Elliott Wave', { capital: 10000 })
 
 const P = {
   show:    input('Show waves for', 'Short-term', { options: ['Long-term', 'Short-term', 'Bounce'] }),
+  showAlt: input('Also project the alternate count', true),
   useL:    input('Trade long-term calls', true),
   useS:    input('Trade short-term calls', true),
   useB:    input('Trade bounces', true),
@@ -312,18 +315,67 @@ if (!parts.length) throw new Error('Switch on at least one of long-term, short-t
 const bt = strategy.runMulti(parts, { cost, funding8h: P.funding / 100, fundingShortMult: 0.5, from: P.from, to: P.to, capital: 10000, costLabel: cost * 100, fundingLabel: P.funding,
   alertInfo: { balance: P.balance, lev: P.exLev, qtyDec: P.qtyDec, maxLev: P.maxLev, exchange: 'Bitunix' } })
 
+// ===================== projected path (where the count says price may go next) =====================
+// Prices: the site's ratios (most likely learned target for the next trend wave, 38.2% for wave 4, wave 5 = wave 1,
+// zigzag C = A ending in the wave-4 area). Timing: proportional to the count's own earlier legs ("the right look").
+// A projection is a scenario, not a forecast: it is only valid while price stays on the right side of the invalidation level.
+const ms = (() => { const d = []; for (let j = Math.max(1, n - 60); j < n; j++) d.push(time[j] - time[j - 1]); d.sort((a, b) => a - b); return d.length ? d[d.length >> 1] : 36e5 })()   // typical bar spacing
+const reachedSince = (i, dir) => { let m = dir > 0 ? -Infinity : Infinity; for (let j = i + 1; j < n; j++) m = dir > 0 ? Math.max(m, H[j]) : Math.min(m, L[j]); return m }
+// only targets price has NOT reached yet since the turn (the wave in progress has already passed the others)
+const bestTarget = (c, dn, from, dir, turnIdx) => { const ex = reachedSince(turnIdx, dir), lim = isFinite(ex) && dir * (ex - from) > 0 ? ex : from
+  const t = c.targets.filter(x => dir * (x.price - lim) > 0); if (!t.length) return null
+  return t.reduce((m, x) => targetProb(x.key, dn, x.prior) > targetProb(m.key, dn, m.prior) ? x : m) }
+const clampT = (t, lo, hi) => Math.max(1, Math.round(Math.min(hi, Math.max(lo, t))))
+function impulseFrom(s, e1, e2, d, c, dn) {   // from the end of wave 2: waves 3, 4, 5
+  const w1 = Math.abs(e1.price - s.price), t1 = Math.max(1, e1.idx - s.idx), t2 = Math.max(1, e2.idx - e1.idx), r2 = Math.abs(e1.price - e2.price) / w1
+  const tg = bestTarget(c, dn, e2.price, d, e2.idx); if (!tg) return null; const p3 = tg.price, l3 = Math.abs(p3 - e2.price)
+  const i3 = e2.idx + clampT(t1 * l3 / w1, 0.5 * t1, 2.5 * t1)
+  const p4 = p3 - d * 0.382 * l3, i4 = i3 + clampT(r2 >= 0.5 ? t2 * 1.5 : t2 / 0.67, 1, 3 * t1)   // alternation: a sharp 2 -> sideways 4
+  const p5 = p4 + d * w1, i5 = i4 + t1
+  return [{ i: e2.idx, p: e2.price, lb: '' }, { i: i3, p: p3, lb: '3', why: tg ? tg.label : 'W3 = 1.618 x W1' }, { i: i4, p: p4, lb: '4', why: '38.2% of W3' }, { i: i5, p: p5, lb: '5', why: 'W5 = W1' }] }
+function abcTo(from, end, tA) {                // zigzag: C = A, B retraces half of A, ends at `end`
+  const d = sgn(end - from.price), tot = Math.abs(end - from.price), A = tot / 1.5
+  const pa = from.price + d * A, pb = pa - d * 0.5 * A, ia = from.idx + tA, ib = ia + clampT(tA * 0.6, 1, 1e9), ic = ib + tA
+  return [{ i: from.idx, p: from.price, lb: '' }, { i: ia, p: pa, lb: 'A' }, { i: ib, p: pb, lb: 'B' }, { i: ic, p: end, lb: 'C', why: 'C = A, ending in the wave-4 area' }] }
+function project0(c, dn) { const q = c.points, d = c.dir
+  if (c.setup === 'wave2_end') return impulseFrom(q[0], q[1], q[2], d, c, dn)
+  if (c.setup === 'correction_end') { const path = impulseFrom(q[0], q[1], q[4], d, c, dn); path.forEach(x => { if (x.lb) x.lb = '(' + x.lb + ')' }); return path }
+  if (c.setup === 'wave4_end') { const [s, e1, , e3, e4] = q, w1 = Math.abs(e1.price - s.price), t1 = Math.max(1, e1.idx - s.idx)
+    const tg = bestTarget(c, dn, e4.price, d, e4.idx); if (!tg) return null; const i5 = e4.idx + clampT(t1 * Math.abs(tg.price - e4.price) / w1, 0.5 * t1, 2.5 * t1)
+    const abc = abcTo({ idx: i5, price: tg.price }, e4.price, Math.max(1, e4.idx - e3.idx)).slice(1)
+    return [{ i: e4.idx, p: e4.price, lb: '' }, { i: i5, p: tg.price, lb: '5', why: tg.label }, ...abc] }
+  if (c.setup === 'wave5_end') { const [, , , e3, e4, e5] = q; if (d * (reachedSince(e5.idx, d) - e4.price) >= 0) return null; return abcTo(e5, e4.price, Math.max(1, e4.idx - e3.idx)) }
+  if (c.setup === 'triangle_end') { const [, x, a, , , , e] = q, tg = c.targets[0]; if (d * (reachedSince(e.idx, d) - tg.price) >= 0) return null
+    return [{ i: e.idx, p: e.price, lb: '' }, { i: e.idx + Math.max(1, a.idx - x.idx), p: tg.price, lb: 'thrust', why: tg.label }] }
+  return null }
+function project(c, dn) { const path = project0(c, dn); if (!path) return null
+  // the first leg isn't finished (its target is still ahead), so it can't end in the past: push the rest of the path forward
+  if (path[1].i < n) { const dl = n - path[1].i; for (let j = 1; j < path.length; j++) path[j].i += dl }
+  return path }
+const fmtT = i => { const t = i < n ? time[i] : time[n - 1] + (i - n + 1) * ms; return new Date(t).toISOString().slice(0, 10) }
+function drawPath(path, title, color, width) {
+  const end = path[path.length - 1].i, F = Math.max(0, end - (n - 1)), arr = new Array(n).fill(null)
+  for (let j = 1; j < path.length; j++) { const a = path[j - 1], b = path[j]
+    for (let x = a.i; x <= b.i; x++) { const k = x - F; if (k >= 0 && k < n) arr[k] = a.p + (b.p - a.p) * (x - a.i) / Math.max(1, b.i - a.i) } }
+  plot(arr, title, color, { width, offset: F })
+  log(`${title}: ` + path.slice(1).map(x => `${x.lb} → ${x.p.toFixed(2)} (~${fmtT(x.i)}${x.why ? ', ' + x.why : ''})`).join(' · ')) }
+
 // ===================== on the chart =====================
 // zigzag of the chosen wave size, current count labels, its Fibonacci targets and invalidation
 { const z = zz[SHOWK], pv = z.piv.concat(z.tent() ? [z.tent()] : []), line = new Array(n).fill(null)
   for (let j = 1; j < pv.length; j++) { const a = pv[j - 1], b = pv[j]; for (let x = a.idx; x <= b.idx; x++) line[x] = a.price + (b.price - a.price) * (x - a.idx) / Math.max(1, b.idx - a.idx) }
   plot(line, NAMES[SHOWK] + ' waves', '#ff9800', { width: 2 })
-  NOW = n - 1; const cs = candidates(SHOWK).filter(c => c.setup !== 'fifth_wave_watch' && !broken(c)).map(c => [confidence(c.setup, DEG[SHOWK].name, c.f), c]).sort((a, b) => b[0] - a[0])
+  NOW = n - 1; const dnS = DEG[SHOWK].name
+  const cs = candidates(SHOWK).filter(c => c.setup !== 'fifth_wave_watch' && !broken(c)).map(c => [confidence(c.setup, dnS, c.f), c]).sort((a, b) => b[0] - a[0])
   if (cs.length) { const [cf, c] = cs[0], marks = {}
     c.points.forEach((p, j) => { const lb = c.labels[j]; if (!lb) return; const id = lb + (p.kind > 0 ? 'h' : 'l'); (marks[id] = marks[id] || { lb, hi: p.kind > 0, d: new Array(n).fill(false) }).d[p.idx] = true })
     for (const m of Object.values(marks)) plotshape(m.d, 'Wave ' + m.lb, { location: m.hi ? 'abovebar' : 'belowbar', shape: 'circle', color: '#ff9800', text: m.lb })
     hline(c.inval, `Count invalid (${SETUP_NAME[c.setup] || c.setup}, ${(cf * 100).toFixed(0)}% conf)`, '#f23645')
-    for (const t of c.targets) hline(t.price, `${t.label} (${(targetProb(t.key, DEG[SHOWK].name, t.prior) * 100).toFixed(0)}% learned)`, '#089981')
-    log(`${NAMES[SHOWK]} count: ${c.dir > 0 ? 'LONG' : 'SHORT'} setup, ${SETUP_NAME[c.setup] || c.setup} (${c.pattern}), confidence ${(cf * 100).toFixed(0)}%, invalid at ${c.inval}`) }
+    for (const t of c.targets) hline(t.price, `${t.label} (${(targetProb(t.key, dnS, t.prior) * 100).toFixed(0)}% learned)`, '#089981')
+    log(`${NAMES[SHOWK]} count: ${c.dir > 0 ? 'LONG' : 'SHORT'} setup, ${SETUP_NAME[c.setup] || c.setup} (${c.pattern}), confidence ${(cf * 100).toFixed(0)}%, invalid at ${c.inval}`)
+    const prim = project(c, dnS); if (prim) drawPath(prim, 'Projected path (primary count)', '#e040fb', 2.5); else log('Primary count: price is already past all its targets, so there is no path to project.')
+    const alt = cs.slice(1).find(([, c2]) => c2.dir !== c.dir || c2.setup !== c.setup)
+    if (P.showAlt && alt) { const ap = project(alt[1], dnS); if (ap) drawPath(ap, `Projected path (alternate: ${SETUP_NAME[alt[1].setup]}, ${(alt[0] * 100).toFixed(0)}%)`, '#9e9e9e', 1.5) } }
   else log(`${NAMES[SHOWK]}: no clear count right now. The site: don't force a count; wait.`) }
 plotshape(watchAt, 'Five waves may be complete', { location: 'abovebar', shape: 'triangledown', color: '#9c27b0', text: '5?' })
 for (const sl of bt.sleeves) plot(sl.stopLine, sl.name + ' stop', '#f23645', { style: 'circles' })
