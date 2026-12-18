@@ -69,7 +69,8 @@ body.embed .body{grid-template-columns:minmax(0,1fr)!important}
 @media (max-width:860px){.scb{bottom:76px;right:78px}}
 .scb button{font:600 11px Inter,system-ui;padding:3px 7px;border-radius:5px;color:var(--mute);background:var(--bg);border:1px solid var(--line)}.scb button.on{color:var(--acc);border-color:var(--acc)}
 .menu{position:fixed;z-index:40;background:var(--bg);border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 30px rgba(0,0,0,.25);padding:4px;min-width:230px;max-width:340px;font-size:13px}
-.menu>button{display:flex;align-items:center;gap:10px;width:100%;padding:7px 10px;border-radius:6px;text-align:left;color:var(--ink)}.menu>button:hover{background:var(--hov)}.menu>button.on{color:var(--acc)}
+.menu>button{display:flex;align-items:center;gap:10px;width:100%;padding:7px 10px;border-radius:6px;text-align:left;color:var(--ink)}.menu.ctx{min-width:250px;max-height:80vh;overflow:auto}.menu hr{border:0;border-top:1px solid var(--line);margin:4px 0}.menu .ci{width:18px;text-align:center;color:var(--mute);flex:none}.menu kbd{margin-left:auto;font:11px Inter,system-ui;color:var(--mute)}.menu .ck2{margin-left:auto;color:var(--acc);font-weight:700;width:14px}.menu>button:disabled{opacity:.45}
+.menu>button:hover{background:var(--hov)}.menu>button.on{color:var(--acc)}
 .mhd{font-size:11px;color:var(--mute);padding:6px 10px 2px;text-transform:uppercase;letter-spacing:.04em}.mnote{font-size:12px;color:var(--mute);padding:4px 10px}.mck{display:flex;gap:8px;align-items:center;padding:6px 10px;font-size:13px}
 .lico{display:grid;width:22px;height:16px;gap:1px;border:1px solid currentColor;border-radius:3px;padding:1px;flex:none}.lico i{background:currentColor;opacity:.35;display:none}
 .lico.l1 i:nth-child(1){display:block}.lico.l2h{grid-template-columns:1fr 1fr}.lico.l2h i:nth-child(-n+2){display:block}.lico.l2v{grid-template-rows:1fr 1fr}.lico.l2v i:nth-child(-n+2){display:block}
@@ -96,12 +97,12 @@ select.tfm{width:34px;padding:0 4px;text-align:center;font-size:16px;color:var(-
 .lrow{display:flex;align-items:center;gap:8px;pointer-events:auto;width:max-content;max-width:100%;padding:0 2px;border-radius:4px}
 .lrow:hover{background:color-mix(in srgb,var(--bg) 80%,transparent);box-shadow:0 0 0 1px var(--line)}
 .lrow.off{opacity:.45}
-.lrow,.lrow .lv,.lohlc,.lt{pointer-events:none}.lrow .ln,.lrow .lb,.lrow button,#lgTog{pointer-events:auto}
+.lohlc,.lt{pointer-events:none}.lrow,.lrow .ln,.lrow .lb,.lrow .lv,.lrow button,#lgTog{pointer-events:auto}.lrow .ln{cursor:pointer}
 .ln{white-space:nowrap}
 .lv{display:flex;gap:8px;flex-wrap:wrap}
 .lerr{color:var(--dn)}
 .lb{display:none;gap:0}
-.lrow:hover .lb,.lrow:focus-within .lb{display:flex}
+.lrow:hover .lb,.lrow:focus-within .lb,.lrow.act .lb{display:flex}
 .lb button{width:24px;height:22px;display:grid;place-items:center;color:var(--mute)}
 .lb button:hover{color:var(--ink);background:var(--hov)}
 .side{border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0;background:var(--bg);overflow-y:auto}
@@ -1236,7 +1237,7 @@ function hover(){const n=S.c.length;if(!L||!S.mouse||S.mouse.x>=L.pw)return n-1;
 const ICON={eye:'<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M1 8s2.5-5 7-5 7 5 7 5-2.5 5-7 5-7-5-7-5z"/><circle cx="8" cy="8" r="2"/></svg>',
   gear:'<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4"/></svg>',
   code:'<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 4L1 8l4 4M11 4l4 4-4 4"/></svg>',x:'<svg width="14" height="14" viewBox="0 0 14 14" stroke="currentColor" stroke-width="1.6"><path d="M3 3l8 8M11 3l-8 8"/></svg>'};
-function rowHTML(st){const R=S.R[st.uid];return `<div class="lrow ${st.hide?'off':''}" data-uid="${st.uid}"><span class="ln">${studyLabel(st)}</span><span class="lv" data-v="${st.uid}">${R?.err?`<span class="lerr">${esc(R.err)}</span>`:''}</span><span class="lb">${st.id==='script'?`<button data-a="code" title="Edit script" aria-label="Edit script">${ICON.code}</button>`:''}<button data-a="hide" title="Show/hide" aria-label="Show or hide">${ICON.eye}</button><button data-a="set" title="Settings" aria-label="Settings">${ICON.gear}</button><button data-a="del" title="Remove" aria-label="Remove">${ICON.x}</button></span></div>`}
+function rowHTML(st){const R=S.R[st.uid];return `<div class="lrow ${st.hide?'off':''}" data-uid="${st.uid}"><span class="ln">${studyLabel(st)}</span><span class="lb">${st.id==='script'?`<button data-a="code" title="Edit script" aria-label="Edit script">${ICON.code}</button>`:''}<button data-a="hide" title="Show/hide" aria-label="Show or hide">${ICON.eye}</button><button data-a="set" title="Settings" aria-label="Settings">${ICON.gear}</button><button data-a="del" title="Remove" aria-label="Remove">${ICON.x}</button></span><span class="lv" data-v="${st.uid}">${R?.err?`<span class="lerr">${esc(R.err)}</span>`:''}</span></div>`}
 function buildLegend(){
   const ov=S.studies.filter(st=>!S.R[st.uid]||S.R[st.uid].ov),pn=S.studies.filter(st=>S.R[st.uid]&&!S.R[st.uid].ov);
   $('#lg').innerHTML=`<div class="lblock" style="top:6px"><div class="lt">${S.sym} <span>· ${TFL[S.tf]} · ${S.live?HOST.name:'Demo data'}${S.rp.on?' · Replay':''}</span>${cmpChips()}</div><div class="lohlc" id="ohlc"></div>${ov.length>1?`<button class="lrow" id="lgTog" style="color:var(--mute);height:22px;font-size:12px">${S.lgMin?`Show ${ov.length} indicators ▾`:'Hide indicators ▴'}</button>`:''}${S.lgMin?'':ov.map(rowHTML).join('')}</div>`+pn.map(st=>`<div class="lblock" data-pane="${st.uid}">${rowHTML(st)}</div>`).join('');
@@ -1362,9 +1363,9 @@ const pinchEnd=e=>{PT.delete(e.pointerId);if(PT.size<2)PINCH=null};
 cv.addEventListener('pointerup',pinchEnd);cv.addEventListener('pointercancel',pinchEnd);
 cv.addEventListener('pointerdown',e=>{
   if(!L||!S.c.length||PT.size>1)return;const m=pos(e);S.mouse=m;cv.setPointerCapture(e.pointerId);
-  if(m.x>=L.pw){S.drag={axis:true,y:m.y,ys:S.ys};return}
+  if(m.x>=L.pw){S.drag={axis:true,y:m.y,ys:S.ys,right:e.button===2,cx:e.clientX,cy:e.clientY};return}
   if(m.y>=L.H-TAX){S.drag={taxis:true,x:m.x,bw:S.bw,end:S.end};return}
-  if(e.button===2){S.sel=null;S.drag={pan:true,x:m.x,y:m.y,end:S.end,yo:S.yo||0,v:m.y<L.mainH};return}
+  if(e.button===2){S.drag={pan:true,x:m.x,y:m.y,end:S.end,yo:S.yo||0,v:m.y<L.mainH,right:true,cx:e.clientX,cy:e.clientY};return}
   if(S.rp.pick){const i=Math.round(L.start+m.x/S.bw-.5);startReplay(Math.max(20,Math.min(S.base.length-2,i)));return}
   const inMain=m.y<L.mainH;closePop();
   if(S.tool==='cursor'&&inMain){const hm=markerAt(m.x,m.y);if(hm){showPop(hm,m);return}}
@@ -1384,6 +1385,7 @@ cv.addEventListener('pointerdown',e=>{
   S.sel=null;S.drag={pan:true,x:m.x,y:m.y,end:S.end,yo:S.yo||0,v:inMain};draw();
 });
 cv.addEventListener('pointermove',e=>{if(PINCH)return;
+  if(S.drag?.right){S.drag.moved=Math.max(S.drag.moved||0,Math.hypot(e.clientX-S.drag.cx,e.clientY-S.drag.cy));if(S.drag.moved<5)return}
   const m=pos(e);S.mouse=m;const D=S.drag;
   if(D?.zbox){D.x2=Math.max(0,Math.min(L.pw,m.x));D.y2=Math.max(0,Math.min(L.mainH,m.y))}
   else if(D?.pan){S.end=D.end-(m.x-D.x)/S.bw;if(D.v&&!S.auto)S.yo=D.yo+(m.y-D.y)/L.mainH*1.18}
@@ -1398,6 +1400,7 @@ cv.addEventListener('pointermove',e=>{if(PINCH)return;
   draw();
 });
 const up=()=>{const D=S.drag;S.drag=null;
+  if(D?.right&&(D.moved||0)<5){openCtx(D);return}
   if(D?.zbox){if(Math.abs(D.x2-D.x)>8&&Math.abs(D.y2-D.y)>8)zoomBox(D.x,D.y,D.x2,D.y2);else toast('Drag a box over the area you want to magnify.');S.tool='cursor';renderRail()}
   if(D?.shape)saveDraw();
   if(D?.place&&S.pending){const a=scr(S.pending.a),b=scr(S.pending.b);if(Math.hypot(a.x-b.x,a.y-b.y)>8)commit(S.pending)}
@@ -2293,6 +2296,50 @@ function zoomBox(x1,y1,x2,y2){const n=S.c.length;if(!L||!n)return;ZH.push({end:S
   const ys=Math.max(.02,(P2-P1)/span-(pl+ph)),mid=(P1+P2)/2+span*(pl-ph)/2;S.ys=Math.min(20,ys);S.yo=(mid-(A+Bh)/2)/(span*S.ys);
   if(S.auto){S.auto=false;store.set('auto',false);markScale()}draw()}
 function zoomBack(){const z=ZH.pop();if(!z){zoomBy(1/1.6);return}S.end=z.end;S.bw=z.bw;S.ys=z.ys;S.yo=z.yo;if(z.auto!==S.auto){S.auto=z.auto;store.set('auto',S.auto);markScale()}draw()}
+/* ---------- right-click menus (like TradingView): chart, drawing, price axis, indicator ---------- */
+function ctxMenu(x,y,items){closeMenus();closePop();const el=document.createElement('div');el.className='menu ctx';
+  el.innerHTML=items.map((it,i)=>it==='-'?'<hr>':typeof it==='string'?`<div class="mhd">${it}</div>`:`<button data-i="${i}" ${it.dis?'disabled':''}><span class="ci">${it.ic||''}</span><span>${it.t}</span>${it.k?`<kbd>${it.k}</kbd>`:''}${it.on!=null?`<span class="ck2">${it.on?'✓':''}</span>`:''}</button>`).join('');
+  document.body.append(el);el.style.left=Math.max(4,Math.min(innerWidth-el.offsetWidth-4,x))+'px';el.style.top=Math.max(4,Math.min(innerHeight-el.offsetHeight-4,y))+'px';
+  el.addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;const it=items[+b.dataset.i];closeMenus();it.f&&it.f();draw()});
+  el.addEventListener('contextmenu',e=>e.preventDefault())}
+function studyItems(st){const R=S.R[st.uid],name=st.id==='script'?(R?.title||'Script'):(DEFS[st.id]?.s||DEFS[st.id]?.n||st.id);
+  return[{ic:'⚙',t:`Settings…`,f:()=>openSettings(st)},...(st.id==='script'?[{ic:'‹›',t:'Edit script',f:()=>{openPanel('editor');selectScript(st.sid)}}]:[]),
+    {ic:st.hide?'👁':'🙈',t:st.hide?'Show':'Hide',f:()=>{st.hide=!st.hide;saveStudies();buildLegend()}},
+    {ic:'✕',t:`Remove ${name}`,f:()=>{S.studies=S.studies.filter(s=>s!==st);delete S.R[st.uid];saveStudies();buildLegend();renderTester()}}]}
+function drawingItems(d){const list=()=>S.draw[S.sym]||[];return[TNAME[d.type]||d.type,
+  ...(ALERTABLE.has(d.type)?[{ic:'🔔',t:d.alert?.on?'Remove alert':'Add alert (when price crosses it)',f:()=>{if(d.alert?.on)d.alert.on=false;else{d.alert={on:true,once:true};d._side=null;toast('Alert on for this '+TNAME[d.type].toLowerCase()+'.')}saveDraw()}}]:[]),
+  ...(d.type==='callout'||d.type==='text'?[{ic:'✎',t:'Edit text',f:()=>{const v=prompt('Text',d.text||'');if(v!=null){d.text=v;saveDraw()}}}]:[]),
+  {ic:d.locked?'🔓':'🔒',t:d.locked?'Unlock':'Lock',f:()=>{d.locked=!d.locked;saveDraw()}},
+  {ic:'🙈',t:'Hide',f:()=>{d.hidden=true;S.sel=null;saveDraw()}},
+  {ic:'⧉',t:'Duplicate',f:()=>{pushHist();const c=JSON.parse(JSON.stringify(d));delete c.alert;const sh=pt=>({t:pt.t+ms()*5,p:pt.p});if(c.pts)c.pts=c.pts.map(sh);else for(const k of['a','b','c'])if(c[k])c[k]=sh(c[k]);list().push(c);S.sel=c;saveDraw()}},
+  {ic:'⤒',t:'Bring to front',f:()=>{const L2=list(),i=L2.indexOf(d);if(i>=0){L2.splice(i,1);L2.push(d);saveDraw()}}},
+  '-',{ic:'🗑',t:'Remove',k:'Del',f:()=>{pushHist();S.draw[S.sym]=list().filter(x=>x!==d);S.sel=null;saveDraw()}}]}
+function scaleItems(){return[{t:'Auto (fit the candles)',on:S.auto,f:()=>{S.auto=!S.auto;if(S.auto){S.ys=1;S.yo=0}store.set('auto',S.auto);markScale()}},
+  {t:'Logarithmic',on:S.log,f:()=>{S.log=!S.log;store.set('log',S.log);markScale()}},{t:'Percent',on:S.pct,f:()=>{S.pct=!S.pct;store.set('pct',S.pct);markScale()}},
+  {t:'Invert scale',on:S.inv,f:()=>{S.inv=!S.inv;store.set('inv',S.inv);markScale()}},{t:'Reset price scale',f:()=>{S.ys=1;S.yo=0}}]}
+function openCtx(D){if(!L)return;const r=cv.getBoundingClientRect(),mx=D.cx-r.left,my=D.cy-r.top;
+  if(mx>=L.pw){ctxMenu(D.cx,D.cy,['Price scale',...scaleItems()]);return}
+  const inMain=my<L.mainH,pane=L.panes.find(p=>my>=p.top&&my<p.top+p.h);
+  if(pane&&!pane.main){const st=S.studies.find(s=>s.uid===pane.uid);if(st){ctxMenu(D.cx,D.cy,[esc(studyLabel(st).replace(/<[^>]+>/g,'')),...studyItems(st)]);return}}
+  const h=inMain&&hit(mx,my);if(h){S.sel=h.d;draw();ctxMenu(D.cx,D.cy,drawingItems(h.d));return}
+  const p=inMain?L.M.p(my):null,idx=Math.round(L.start+mx/S.bw-.5),t=timeOf(idx),last=S.base[S.base.length-1]?.c,ov=S.studies.filter(st=>S.R[st.uid]?.ov&&st.id!=='vol'),vol=S.studies.find(st=>st.id==='vol');
+  const items=[];
+  if(p!=null){items.push(`${S.sym} · ${fp(p)}`,
+    {ic:'⏰',t:`Add alert at ${fp(p)}`,f:()=>{if(!last)return;S.alerts.push({sym:S.sym,price:p,dir:p>=last?'up':'dn'});store.set('alerts',S.alerts);renderAlerts();toast(`Alert set: ${S.sym} ${p>=last?'rises to':'falls to'} ${fp(p)}`);try{if(window.Notification&&Notification.permission==='default')Notification.requestPermission()}catch(e){}}},
+    {ic:'—',t:`Draw horizontal line at ${fp(p)}`,f:()=>commit({type:'hline',a:{t,p}})},
+    {ic:'⧉',t:`Copy price ${fp(p)}`,f:()=>{navigator.clipboard?.writeText(String(+p.toFixed(dec(p)))).then(()=>toast('Price copied'),()=>toast(fp(p)))}},'-')}
+  items.push({ic:'🔍',t:'Zoom in here',f:()=>{const a=L.start+mx/S.bw;S.bw=Math.min(80,S.bw*1.6);S.end=a+(L.pw-mx)/S.bw}},{ic:'⟲',t:'Reset chart view',k:'Alt+R',f:resetView},'-',
+    {ic:'＋',t:'Add indicator…',k:'/',f:openInd});
+  if(ov.length||vol){items.push('Indicators on this chart');for(const st of[...(vol?[vol]:[]),...ov])items.push({ic:'⚙',t:`${esc(studyLabel(st).replace(/<[^>]+>/g,''))} settings…`,f:()=>openSettings(st)})}
+  const nd=(S.draw[S.sym]||[]).length;
+  items.push('-',{ic:'☰',t:`Object list (${nd} drawing${nd===1?'':'s'})`,f:openObjects},{ic:'🙈',t:S.hideDraw?'Show all drawings':'Hide all drawings',f:()=>{S.hideDraw=!S.hideDraw;store.set('hideDraw',S.hideDraw);renderRail()}},
+    ...(nd?[{ic:'🗑',t:'Remove all drawings',f:()=>{pushHist();S.draw[S.sym]=[];S.sel=null;saveDraw();toast('Drawings removed. Ctrl+Z to undo.')}}]:[]),
+    '-','Price scale',...scaleItems(),'-',{ic:'📷',t:'Snapshot…',f:()=>snapshot($('#snapBtn'))});
+  ctxMenu(D.cx,D.cy,items)}
+// legend: right-click an indicator name for its menu; double-click opens its settings; on a phone, tap the name to show its buttons
+$('#lg').addEventListener('contextmenu',e=>{const r=e.target.closest('[data-uid]');if(!r)return;e.preventDefault();const st=S.studies.find(s=>s.uid===r.dataset.uid);if(st)ctxMenu(e.clientX,e.clientY,studyItems(st))});
+$('#lg').addEventListener('dblclick',e=>{const r=e.target.closest('.ln');if(!r)return;const st=S.studies.find(s=>s.uid===r.closest('[data-uid]').dataset.uid);if(st)openSettings(st)});
+$('#lg').addEventListener('click',e=>{const n=e.target.closest('.ln');if(!n)return;const row=n.closest('.lrow');$$('#lg .lrow.act').forEach(x=>{if(x!==row)x.classList.remove('act')});row.classList.toggle('act')});
 /* ---------- boot ---------- */
 new ResizeObserver(draw).observe(wrap);
 new MutationObserver(()=>{draw();drawEquity()}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
